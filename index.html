@@ -1,0 +1,2353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Drako Pet — Compañero Virtual Evolutivo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+        }
+        .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Marco tipo consola portátil */
+        #console-shell {
+            height: 100dvh;
+            max-width: 520px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(180deg, #1e1b4b 0%, #0f172a 100%);
+            box-shadow: 0 0 40px rgba(79, 70, 229, 0.35);
+        }
+        @media (min-width: 640px) {
+            body {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 12px;
+            }
+            #console-shell {
+                height: calc(100dvh - 24px);
+                max-height: 880px;
+                width: 100%;
+                border-radius: 32px;
+                border: 4px solid #312e81;
+                overflow: hidden;
+            }
+        }
+        /* Animaciones de interfaz y travesuras */
+        @keyframes popIn {
+            0% { opacity: 0; transform: translate(-50%, 8px) scale(0.9); }
+            100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        }
+        .speech-pop {
+            animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        .btn-mischief-left {
+            transform: rotate(-8deg) translateY(3px) !important;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border-color: #f43f5e !important;
+        }
+        .btn-mischief-right {
+            transform: rotate(8deg) translateY(3px) !important;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border-color: #f43f5e !important;
+        }
+        .stat-fill {
+            transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="console-shell" class="text-slate-100 relative">
+
+    <!-- ==================== HUD SUPERIOR ==================== -->
+    <header class="bg-slate-900/95 border-b border-indigo-500/30 px-3 py-2 flex items-center justify-between gap-1.5 shrink-0 z-20">
+        <!-- Identidad, Nivel y Variante -->
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 font-display font-bold text-xs px-2.5 py-1 rounded-xl shadow shrink-0">
+                NVL <span id="hud-level">1</span>
+            </div>
+            <div class="min-w-0">
+                <div class="flex items-center gap-1">
+                    <button id="edit-name-btn" class="font-display font-bold text-sm sm:text-base text-white truncate hover:text-amber-300 transition flex items-center gap-1">
+                        <span id="hud-name">Drako</span>
+                        <span class="text-[10px] opacity-70">✏️</span>
+                    </button>
+                </div>
+                <div id="hud-stage-badge" class="text-[10px] font-semibold text-indigo-300 truncate">
+                    Huevo Místico • Equilibrado
+                </div>
+            </div>
+        </div>
+
+        <!-- Indicadores del Mundo Real (Batería, Clima/Hora, Monedas, Sonido) -->
+        <div class="flex items-center gap-1.5 shrink-0">
+            <!-- Batería Dispositivo -->
+            <div id="battery-pill" class="hidden sm:flex items-center gap-1 bg-slate-800 border border-slate-700 px-2 py-1 rounded-lg text-[11px] font-semibold text-emerald-300" title="Batería del dispositivo">
+                <span id="battery-icon">🔋</span>
+                <span id="battery-text">100%</span>
+            </div>
+
+            <!-- Botón Ciclo Día/Noche -->
+            <button id="time-mode-btn" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 py-1 rounded-lg text-[11px] font-semibold text-sky-300 transition active:scale-95" title="Cambiar ambiente: Auto / Día / Noche">
+                <span id="time-mode-icon">🕒</span>
+                <span id="time-mode-label" class="hidden xs:inline">Auto</span>
+            </button>
+
+            <!-- Monedas -->
+            <div class="bg-amber-500/20 border border-amber-400/40 px-2 py-1 rounded-lg text-xs font-display font-bold text-amber-300 flex items-center gap-1">
+                <span>🪙</span>
+                <span id="hud-coins">50</span>
+            </div>
+
+            <!-- Sonido -->
+            <button id="sound-btn" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 p-1.5 rounded-lg text-xs transition active:scale-95" title="Audio Web Audio API">
+                <span id="sound-icon">🔊</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Barra de Experiencia (XP) -->
+    <div class="w-full h-1.5 bg-slate-950 shrink-0">
+        <div id="hud-xp-bar" class="h-full bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-400 stat-fill" style="width: 15%"></div>
+    </div>
+
+    <!-- ==================== PANTALLA PRINCIPAL (CANVAS 2D) ==================== -->
+    <main id="screen-container" class="relative flex-1 min-h-[220px] w-full overflow-hidden bg-sky-950">
+        <canvas id="pet-canvas" class="w-full h-full block cursor-pointer"></canvas>
+
+        <!-- Globo de Diálogo con Personalidad -->
+        <div id="speech-wrapper" class="absolute top-3 left-1/2 -translate-x-1/2 w-[90%] max-w-sm pointer-events-none z-10">
+            <div id="speech-bubble" class="speech-pop bg-slate-900/90 backdrop-blur-md text-white border border-indigo-400/50 px-3.5 py-2 rounded-2xl shadow-xl text-center text-xs sm:text-sm font-medium relative">
+                <span id="speech-text">¡Toca el huevo para darle calorcito! 🔥</span>
+                <div class="w-2.5 h-2.5 bg-slate-900 border-r border-b border-indigo-400/50 rotate-45 absolute -bottom-1.5 left-1/2 -translate-x-1/2"></div>
+            </div>
+        </div>
+
+        <!-- Banner de Modo Enfoque (Pomodoro) Activo -->
+        <div id="focus-overlay-hud" class="hidden absolute top-16 left-1/2 -translate-x-1/2 bg-indigo-950/90 border border-purple-400/60 px-3.5 py-1.5 rounded-2xl shadow-lg flex items-center gap-3 z-10">
+            <span class="text-sm">📚</span>
+            <div>
+                <div class="text-[10px] uppercase tracking-wider text-purple-300 font-bold">Modo Enfoque</div>
+                <div id="focus-timer-display" class="font-display font-bold text-base text-white leading-none">25:00</div>
+            </div>
+            <button id="cancel-focus-btn" class="bg-rose-500/80 hover:bg-rose-500 text-white text-[11px] font-bold px-2 py-1 rounded-lg transition">
+                Rendirse
+            </button>
+        </div>
+
+        <!-- Banner de Minijuego Activo -->
+        <div id="minigame-overlay-hud" class="hidden absolute top-16 left-1/2 -translate-x-1/2 bg-amber-950/90 border border-amber-400/70 px-3.5 py-1.5 rounded-2xl shadow-lg flex items-center gap-3 z-10">
+            <div>
+                <div id="minigame-title-hud" class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Lluvia de Gemas</div>
+                <div class="font-display font-bold text-sm text-white">Puntos: <span id="minigame-score-hud">0</span> • <span id="minigame-time-hud">30</span>s</div>
+            </div>
+            <button id="exit-minigame-btn" class="bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg transition">
+                Salir
+            </button>
+        </div>
+
+        <!-- Controles Rápidos Flotantes (Mecer / Agitar + Batería móvil) -->
+        <div class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none z-10">
+            <div class="flex items-center gap-1.5 pointer-events-auto">
+                <button id="rock-btn" class="bg-slate-900/80 hover:bg-slate-800 backdrop-blur-xs border border-indigo-400/40 text-indigo-200 px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1 shadow active:scale-95 transition" title="Mecer suavemente para arrullar">
+                    <span> Cradle / Mecer</span>
+                </button>
+                <button id="shake-btn" class="bg-slate-900/80 hover:bg-slate-800 backdrop-blur-xs border border-amber-400/40 text-amber-200 px-2.5 py-1 rounded-xl text-[11px] font-semibold flex items-center gap-1 shadow active:scale-95 transition" title="Agitar para despertar o marear">
+                    <span>🌀 Agitar</span>
+                </button>
+            </div>
+
+            <!-- Badge de Estado / Racha -->
+            <div class="bg-slate-900/80 backdrop-blur-xs border border-slate-700/80 px-2.5 py-1 rounded-xl text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
+                <span id="mobile-bat-badge" class="sm:hidden text-emerald-300">🔋100%</span>
+                <span title="Racha de sesiones de enfoque">🔥<span id="hud-streak">0</span></span>
+            </div>
+        </div>
+
+        <!-- Notificación Toast Flotante (Logros / Recompensas / Alertas) -->
+        <div id="toast-banner" class="hidden absolute top-16 right-3 left-3 mx-auto max-w-xs bg-gradient-to-r from-indigo-600 to-purple-600 border border-amber-300/70 text-white px-3.5 py-2 rounded-2xl shadow-2xl text-xs font-semibold text-center z-30 transition-all">
+            ¡Notificación!
+        </div>
+    </main>
+
+    <!-- ==================== BARRAS DE ESTADO VITAL (4 MEDIDORES) ==================== -->
+    <section class="bg-slate-900/95 border-t border-indigo-500/30 px-3 py-2 grid grid-cols-4 gap-1.5 shrink-0">
+        <!-- Hambre -->
+        <div class="bg-slate-800/90 p-1.5 rounded-xl border border-slate-700/70">
+            <div class="flex justify-between text-[10px] font-bold text-orange-300 mb-1">
+                <span>🍖 Hambre</span>
+                <span id="val-hunger">80%</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
+                <div id="bar-hunger" class="h-full bg-orange-500 stat-fill" style="width: 80%"></div>
+            </div>
+        </div>
+
+        <!-- Energía -->
+        <div class="bg-slate-800/90 p-1.5 rounded-xl border border-slate-700/70">
+            <div class="flex justify-between text-[10px] font-bold text-sky-300 mb-1">
+                <span>⚡ Energía</span>
+                <span id="val-energy">85%</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
+                <div id="bar-energy" class="h-full bg-sky-500 stat-fill" style="width: 85%"></div>
+            </div>
+        </div>
+
+        <!-- Felicidad -->
+        <div class="bg-slate-800/90 p-1.5 rounded-xl border border-slate-700/70">
+            <div class="flex justify-between text-[10px] font-bold text-pink-300 mb-1">
+                <span>💖 Ánimo</span>
+                <span id="val-happiness">90%</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
+                <div id="bar-happiness" class="h-full bg-pink-500 stat-fill" style="width: 90%"></div>
+            </div>
+        </div>
+
+        <!-- Fuego / Calor Interno -->
+        <div class="bg-slate-800/90 p-1.5 rounded-xl border border-slate-700/70">
+            <div class="flex justify-between text-[10px] font-bold text-amber-300 mb-1">
+                <span>🔥 Calor</span>
+                <span id="val-fire">70%</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
+                <div id="bar-fire" class="h-full bg-gradient-to-r from-amber-500 to-red-500 stat-fill" style="width: 70%"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PANEL DE PESTAÑAS INTERACTIVAS ==================== -->
+    <section class="bg-slate-950 border-t border-slate-800 flex flex-col shrink-0 h-[215px] sm:h-[230px]">
+        <!-- Navegación de Pestañas -->
+        <nav class="grid grid-cols-5 border-b border-slate-800 bg-slate-900/70 text-[11px] font-display font-bold shrink-0">
+            <button data-tab="care" class="tab-btn py-2 text-amber-300 border-b-2 border-amber-400 bg-slate-800/60 transition">
+                🍖 Cuidar
+            </button>
+            <button data-tab="play" class="tab-btn py-2 text-slate-400 hover:text-slate-200 transition">
+                🎮 Jugar
+            </button>
+            <button data-tab="explore" class="tab-btn py-2 text-slate-400 hover:text-slate-200 transition">
+                🧭 Explorar
+            </button>
+            <button data-tab="evo" class="tab-btn py-2 text-slate-400 hover:text-slate-200 transition">
+                🧬 Evolución
+            </button>
+            <button data-tab="shop" class="tab-btn py-2 text-slate-400 hover:text-slate-200 transition">
+                🛍️ Tienda
+            </button>
+        </nav>
+
+        <!-- Contenido Scrolleable de cada Pestaña -->
+        <div class="flex-1 overflow-y-auto no-scrollbar p-2.5">
+
+            <!-- PESTAÑA 1: CUIDAR -->
+            <div id="tab-care" class="tab-panel space-y-2">
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button id="act-apple" class="mischief-target bg-slate-800 hover:bg-slate-700 border border-slate-700 p-2 rounded-2xl flex flex-col items-center justify-center active:scale-95 transition">
+                        <span class="text-xl">🍎</span>
+                        <span class="text-[11px] font-bold text-slate-200 mt-0.5">Manzana</span>
+                        <span class="text-[9px] text-orange-300">+20 Hambre</span>
+                    </button>
+                    <button id="act-meat" class="mischief-target bg-slate-800 hover:bg-slate-700 border border-slate-700 p-2 rounded-2xl flex flex-col items-center justify-center active:scale-95 transition">
+                        <span class="text-xl">🍖</span>
+                        <span class="text-[11px] font-bold text-slate-200 mt-0.5">Banquete</span>
+                        <span class="text-[9px] text-orange-300">+35 Hambre</span>
+                    </button>
+                    <button id="act-chili" class="mischief-target bg-slate-800 hover:bg-slate-700 border border-red-500/40 p-2 rounded-2xl flex flex-col items-center justify-center active:scale-95 transition">
+                        <span class="text-xl">🌶️</span>
+                        <span class="text-[11px] font-bold text-red-300 mt-0.5">Chile Ígneo</span>
+                        <span class="text-[9px] text-amber-300">+Calor +Volcán</span>
+                    </button>
+                    <button id="act-sleep" class="mischief-target bg-slate-800 hover:bg-slate-700 border border-indigo-500/40 p-2 rounded-2xl flex flex-col items-center justify-center active:scale-95 transition">
+                        <span id="sleep-icon" class="text-xl">🌙</span>
+                        <span id="sleep-label" class="text-[11px] font-bold text-indigo-300 mt-0.5">Dormir</span>
+                        <span class="text-[9px] text-sky-300">+Energía +Astral</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button id="act-train-fire" class="bg-gradient-to-r from-orange-600/30 to-red-600/30 hover:from-orange-600/40 hover:to-red-600/40 border border-orange-500/40 p-2 rounded-xl flex items-center justify-center gap-2 text-xs font-bold text-orange-200 active:scale-95 transition">
+                        <span>🔥 Entrenar Aliento</span>
+                        <span class="text-[10px] bg-orange-500/30 px-1.5 py-0.5 rounded">+XP</span>
+                    </button>
+                    <button id="act-pet-btn" class="bg-gradient-to-r from-pink-600/30 to-purple-600/30 hover:from-pink-600/40 hover:to-purple-600/40 border border-pink-500/40 p-2 rounded-xl flex items-center justify-center gap-2 text-xs font-bold text-pink-200 active:scale-95 transition">
+                        <span>💖 Mimos & Caricias</span>
+                        <span class="text-[10px] bg-pink-500/30 px-1.5 py-0.5 rounded">+Astral</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PESTAÑA 2: JUGAR Y ENFOQUE -->
+            <div id="tab-play" class="tab-panel hidden space-y-2">
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="start-mg-gems" class="bg-gradient-to-br from-sky-900/80 to-indigo-900/80 hover:from-sky-800 hover:to-indigo-800 border border-sky-400/40 p-2.5 rounded-2xl text-left transition active:scale-95">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xl">💎</span>
+                            <span class="text-[10px] font-bold bg-sky-500/30 text-sky-200 px-1.5 py-0.5 rounded">+Eléctrico</span>
+                        </div>
+                        <div class="font-display font-bold text-xs text-white">Lluvia de Gemas</div>
+                        <div class="text-[10px] text-slate-300">Atrapa gemas y esquiva hielo</div>
+                    </button>
+
+                    <button id="start-mg-target" class="bg-gradient-to-br from-orange-900/80 to-rose-900/80 hover:from-orange-800 hover:to-rose-800 border border-orange-400/40 p-2.5 rounded-2xl text-left transition active:scale-95">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xl">🎯</span>
+                            <span class="text-[10px] font-bold bg-orange-500/30 text-orange-200 px-1.5 py-0.5 rounded">+Volcán/Eléc</span>
+                        </div>
+                        <div class="font-display font-bold text-xs text-white">Tiro Ígneo</div>
+                        <div class="text-[10px] text-slate-300">Toca dianas móviles en pantalla</div>
+                    </button>
+                </div>
+
+                <!-- Compañero de Enfoque (Pomodoro) -->
+                <div class="bg-purple-950/60 border border-purple-500/40 p-2 rounded-2xl flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="font-display font-bold text-xs text-purple-200 flex items-center gap-1">
+                            <span>📚 Compañero de Enfoque</span>
+                        </div>
+                        <div class="text-[10px] text-slate-300 truncate">Estudia/trabaja con Drako sin salir de la app</div>
+                    </div>
+                    <div class="flex gap-1.5 shrink-0">
+                        <button onclick="startFocusSession(5)" class="bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl active:scale-95 transition">
+                            5m
+                        </button>
+                        <button onclick="startFocusSession(25)" class="bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl active:scale-95 transition">
+                            25m Pro
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PESTAÑA 3: EXPEDICIONES EN TIEMPO REAL -->
+            <div id="tab-explore" class="tab-panel hidden space-y-2">
+                <!-- Estado de expedición activa o lista de destinos -->
+                <div id="expedition-active-box" class="hidden bg-indigo-900/50 border border-indigo-400/50 p-3 rounded-2xl text-center space-y-1.5">
+                    <div class="text-xs font-bold text-indigo-200">🌀 Drako está explorando: <span id="exp-dest-name" class="text-amber-300">Bosque de Cristal</span></div>
+                    <div class="font-display font-bold text-xl text-white" id="exp-countdown">14:59</div>
+                    <div class="text-[10px] text-slate-300">Puedes cerrar la app; el reloj real sigue avanzando.</div>
+                    <button id="claim-exp-btn" class="hidden w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-xs py-2 rounded-xl shadow transition">
+                        🎁 ¡Recibir a Drako y abrir botín!
+                    </button>
+                </div>
+
+                <div id="expedition-list" class="grid grid-cols-2 gap-1.5">
+                    <button onclick="startExpedition('arroyo', 'Sendero del Arroyo', 1)" class="bg-slate-800/90 hover:bg-slate-800 border border-slate-700 p-2 rounded-xl text-left transition active:scale-95">
+                        <div class="flex justify-between text-xs font-bold text-emerald-300">
+                            <span>🌿 Arroyo</span>
+                            <span>1 min</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">Paseo rápido • +25 🪙</div>
+                    </button>
+                    <button onclick="startExpedition('cristal', 'Bosque de Cristal', 15)" class="bg-slate-800/90 hover:bg-slate-800 border border-slate-700 p-2 rounded-xl text-left transition active:scale-95">
+                        <div class="flex justify-between text-xs font-bold text-sky-300">
+                            <span>💎 B. Cristal</span>
+                            <span>15 min</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">Gemas raras • +80 🪙</div>
+                    </button>
+                    <button onclick="startExpedition('crater', 'Cráter Ignis', 30)" class="bg-slate-800/90 hover:bg-slate-800 border border-slate-700 p-2 rounded-xl text-left transition active:scale-95">
+                        <div class="flex justify-between text-xs font-bold text-orange-300">
+                            <span>🌋 Cráter Ignis</span>
+                            <span>30 min</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">+Afinidad Volcán • +150 🪙</div>
+                    </button>
+                    <button onclick="startExpedition('astral', 'Observatorio Astral', 45)" class="bg-slate-800/90 hover:bg-slate-800 border border-slate-700 p-2 rounded-xl text-left transition active:scale-95">
+                        <div class="flex justify-between text-xs font-bold text-purple-300">
+                            <span>🌌 Obs. Astral</span>
+                            <span>45 min</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">+Afinidad Astral • +240 🪙</div>
+                    </button>
+                </div>
+
+                <!-- Último diario de viaje -->
+                <div id="expedition-log" class="bg-slate-900/90 border border-slate-800 px-2.5 py-1.5 rounded-xl text-[11px] text-slate-300 italic">
+                    📜 Diario: Envía a Drako a explorar para traer reliquias e historias.
+                </div>
+            </div>
+
+            <!-- PESTAÑA 4: EVOLUCIÓN RAMIFICADA, RELIQUIAS Y LOGROS -->
+            <div id="tab-evo" class="tab-panel hidden space-y-2">
+                <!-- Afinidades Elementales -->
+                <div class="bg-slate-900/90 border border-slate-800 p-2 rounded-xl space-y-1.5">
+                    <div class="flex justify-between items-center text-[11px] font-bold">
+                        <span class="text-slate-300">Afinidad Elemental (Define Evolución Nvl 5+)</span>
+                        <span id="evo-branch-label" class="text-emerald-400">Esmeralda</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-[10px]">
+                        <div>
+                            <div class="flex justify-between text-orange-300 font-semibold"><span>🔥 Volcán</span><span id="aff-volcanic">0</span></div>
+                            <div class="h-1.5 bg-slate-950 rounded-full overflow-hidden mt-0.5"><div id="bar-aff-volcanic" class="h-full bg-orange-500" style="width: 10%"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-sky-300 font-semibold"><span>⚡ Eléctrico</span><span id="aff-electric">0</span></div>
+                            <div class="h-1.5 bg-slate-950 rounded-full overflow-hidden mt-0.5"><div id="bar-aff-electric" class="h-full bg-sky-400" style="width: 10%"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-purple-300 font-semibold"><span>✨ Astral</span><span id="aff-astral">0</span></div>
+                            <div class="h-1.5 bg-slate-950 rounded-full overflow-hidden mt-0.5"><div id="bar-aff-astral" class="h-full bg-purple-400" style="width: 10%"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reliquias y Logros Secretos -->
+                <div class="grid grid-cols-2 gap-1.5">
+                    <div class="bg-slate-900/90 border border-slate-800 p-2 rounded-xl">
+                        <div class="text-[10px] font-bold text-amber-300 mb-1">🏺 Reliquias (<span id="relics-count">0</span>/6)</div>
+                        <div id="relics-grid" class="flex flex-wrap gap-1 text-sm">
+                            <span class="text-[10px] text-slate-500">Explora para hallar reliquias</span>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900/90 border border-slate-800 p-2 rounded-xl">
+                        <div class="text-[10px] font-bold text-emerald-300 mb-1">🏆 Logros Secretos (<span id="ach-count">0</span>/8)</div>
+                        <div id="ach-list" class="text-[10px] text-slate-300 max-h-14 overflow-y-auto no-scrollbar space-y-0.5">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PESTAÑA 5: TIENDA DE ACCESORIOS -->
+            <div id="tab-shop" class="tab-panel hidden">
+                <div class="grid grid-cols-2 gap-1.5" id="shop-items-grid">
+                    <!-- Generado dinámicamente por JS -->
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- MODAL RENOMBRAR DRAGONCITO -->
+    <div id="name-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-indigo-500 rounded-3xl p-5 w-full max-w-xs space-y-3 shadow-2xl">
+            <h3 class="font-display font-bold text-lg text-white">✏️ Nombre de tu Dragón</h3>
+            <input id="name-input" type="text" maxlength="14" placeholder="Ej. Ignis, Chimuelo, Spyro..." class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-amber-400">
+            <div class="flex justify-end gap-2">
+                <button id="cancel-name-btn" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-400 hover:bg-slate-800">Cancelar</button>
+                <button id="save-name-btn" class="px-4 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950 hover:bg-amber-300">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. ESTADO PERSISTENTE, LOGROS SECRETOS, RELIQUIAS Y TIENDA
+ * ============================================================================
+ */
+const SAVE_KEY = 'drako_pet_evolutive_v2';
+
+const SHOP_CATALOG = [
+    { id: 'scarf', name: 'Bufanda Roja', icon: '🧣', price: 40, desc: 'Abriga el cuello con estilo' },
+    { id: 'glasses', name: 'Lentes Cool', icon: '🕶️', price: 65, desc: 'Actitud de dragón estrella' },
+    { id: 'crown', name: 'Corona Real', icon: '👑', price: 120, desc: 'Digna de un Dragón Ancestral' },
+    { id: 'collar', name: 'Collar Estelar', icon: '🔮', price: 95, desc: 'Amuleto cósmico brillante' }
+];
+
+const RELICS_CATALOG = [
+    { id: 'amber_tear', icon: '🧡', name: 'Ámbar Primordial' },
+    { id: 'crystal_scale', icon: '💠', name: 'Escama de Cuarzo' },
+    { id: 'lava_core', icon: '🌋', name: 'Núcleo de Magma' },
+    { id: 'star_compass', icon: '🧭', name: 'Brújula Estelar' },
+    { id: 'thunder_feather', icon: '⚡', name: 'Pluma de Tormenta' },
+    { id: 'ancient_scroll', icon: '📜', name: 'Pergamino Rúnico' }
+];
+
+const ACHIEVEMENTS_CATALOG = [
+    { id: 'sneeze_5', title: '¡Salud! (5 estornudos)', reward: 30 },
+    { id: 'clean_10', title: 'Guardián Pulcro (10 cenizas)', reward: 40 },
+    { id: 'dizzy_dragon', title: 'Vueltas en el Aire (Marear)', reward: 25 },
+    { id: 'firefly_hunter', title: 'Cazador de Luciérnagas', reward: 35 },
+    { id: 'night_owl', title: 'Búho Nocturno (Comer de noche)', reward: 30 },
+    { id: 'focus_master', title: 'Mente de Acero (Enfoque)', reward: 60 },
+    { id: 'explorer_1', title: 'Explorador Intrépido', reward: 45 },
+    { id: 'elemental_wake', title: 'Despertar Elemental (Nvl 5)', reward: 100 }
+];
+
+const EXPEDITION_LOGS = {
+    arroyo: [
+        '¡Persiguió a una rana brillante y encontró monedas brillantes entre los guijarros!',
+        'Se refrescó las patitas en el agua y halló un pequeño tesoro olvidado por un viajero.'
+    ],
+    cristal: [
+        '¡Se quedó hipnotizado viendo su reflejo en un cristal gigante y excavó debajo!',
+        'Un golem de cuarzo dormido roncó tan fuerte que hizo caer gemas del techo.'
+    ],
+    crater: [
+        '¡Se dio un baño de vapor volcánico y compitió a escupir chispas con una salamandra!',
+        'Encontró rocas calientes deliciosas y absorbío energía pura del magma.'
+    ],
+    astral: [
+        '¡Flotó entre constelaciones y atrapó el eco de una estrella fugaz!',
+        'Descifró símbolos antiguos en el telescopio celestial y regresó lleno de sabiduría.'
+    ]
+};
+
+let state = {
+    name: 'Drako',
+    level: 1,
+    xp: 20,
+    coins: 60,
+    hunger: 80,
+    energy: 85,
+    happiness: 90,
+    fire: 70,
+    isSleeping: false,
+    timeMode: 'auto', // 'auto' | 'day' | 'night'
+    affinities: {
+        volcanic: 0,
+        electric: 0,
+        astral: 0
+    },
+    ownedAccessories: [],
+    equippedAccessory: null,
+    relics: [],
+    achievements: [],
+    stats: {
+        sneezes: 0,
+        ashesCleaned: 0,
+        focusStreak: 0
+    },
+    expedition: null, // { id, name, endTime, durationMin }
+    lastLog: 'Envía a Drako a explorar para traer reliquias e historias.',
+    soundOn: true,
+    lastSaved: Date.now()
+};
+
+function loadState() {
+    try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            state = {
+                ...state,
+                ...parsed,
+                affinities: { ...state.affinities, ...(parsed.affinities || {}) },
+                stats: { ...state.stats, ...(parsed.stats || {}) }
+            };
+            // Simular paso del tiempo real offline (tope 6 horas)
+            const elapsedSec = Math.min((Date.now() - state.lastSaved) / 1000, 21600);
+            if (elapsedSec > 15) {
+                if (state.isSleeping) {
+                    state.energy = Math.min(100, state.energy + elapsedSec * 0.04);
+                    state.hunger = Math.max(10, state.hunger - elapsedSec * 0.01);
+                } else {
+                    state.hunger = Math.max(10, state.hunger - elapsedSec * 0.015);
+                    state.energy = Math.max(10, state.energy - elapsedSec * 0.012);
+                    state.happiness = Math.max(15, state.happiness - elapsedSec * 0.012);
+                }
+            }
+        }
+    } catch (e) {
+        console.warn('No se pudo leer localStorage:', e);
+    }
+}
+
+function saveState() {
+    try {
+        state.lastSaved = Date.now();
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+    }
+}
+
+/**
+ * ============================================================================
+ * 2. SINTETIZADOR DE AUDIO RETRO (Web Audio API puro, sin URLs externas)
+ * ============================================================================
+ */
+let audioCtx = null;
+
+function ensureAudio() {
+    if (!state.soundOn) return null;
+    try {
+        if (!audioCtx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+        return audioCtx;
+    } catch (e) {
+        return null;
+    }
+}
+
+function playSfx(type) {
+    const ctxA = ensureAudio();
+    if (!ctxA) return;
+    const now = ctxA.currentTime;
+
+    try {
+        if (type === 'chirp') {
+            const osc = ctxA.createOscillator();
+            const gain = ctxA.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.connect(gain).connect(ctxA.destination);
+            osc.start(now);
+            osc.stop(now + 0.17);
+        } else if (type === 'sneeze') {
+            const osc = ctxA.createOscillator();
+            const gain = ctxA.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(680, now);
+            osc.frequency.exponentialRampToValueAtTime(160, now + 0.22);
+            gain.gain.setValueAtTime(0.16, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+            osc.connect(gain).connect(ctxA.destination);
+            osc.start(now);
+            osc.stop(now + 0.26);
+        } else if (type === 'fire') {
+            // Ruido blanco filtrado para llamarada
+            const bufferSize = ctxA.sampleRate * 0.35;
+            const buffer = ctxA.createBuffer(1, bufferSize, ctxA.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+            const noise = ctxA.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = ctxA.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(900, now);
+            filter.frequency.exponentialRampToValueAtTime(220, now + 0.35);
+
+            const gain = ctxA.createGain();
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+            noise.connect(filter).connect(gain).connect(ctxA.destination);
+            noise.start(now);
+        } else if (type === 'coin') {
+            const osc = ctxA.createOscillator();
+            const gain = ctxA.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(987, now);
+            osc.frequency.setValueAtTime(1318, now + 0.07);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.connect(gain).connect(ctxA.destination);
+            osc.start(now);
+            osc.stop(now + 0.23);
+        } else if (type === 'evolve' || type === 'achievement') {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((freq, idx) => {
+                const osc = ctxA.createOscillator();
+                const gain = ctxA.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+                gain.gain.setValueAtTime(0.15, now + idx * 0.09);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.25);
+                osc.connect(gain).connect(ctxA.destination);
+                osc.start(now + idx * 0.09);
+                osc.stop(now + idx * 0.09 + 0.26);
+            });
+        }
+    } catch (e) {}
+}
+
+/**
+ * ============================================================================
+ * 3. LÓGICA DE EVOLUCIÓN RAMIFICADA Y ETAPAS
+ * ============================================================================
+ */
+function getEvolutionStage() {
+    if (state.level === 1) return 1;      // Huevo Místico
+    if (state.level <= 4) return 2;        // Cría de Dragón
+    if (state.level <= 8) return 3;        // Dragón Joven
+    return 4;                              // Dragón Ancestral
+}
+
+function getElementalBranch() {
+    const { volcanic, electric, astral } = state.affinities;
+    const maxVal = Math.max(volcanic, electric, astral);
+    if (maxVal < 15) return 'emerald';
+    if (volcanic === maxVal) return 'volcanic';
+    if (electric === maxVal) return 'electric';
+    return 'astral';
+}
+
+const ELEMENT_STYLES = {
+    emerald: {
+        label: 'Esmeralda',
+        body: '#10b981',
+        belly: '#fde68a',
+        wing: '#059669',
+        horn: '#fef08a',
+        accent: '#34d399',
+        projectile: '#f97316'
+    },
+    volcanic: {
+        label: 'Volcánico',
+        body: '#1e293b',
+        belly: '#f97316',
+        wing: '#991b1b',
+        horn: '#fbbf24',
+        accent: '#ef4444',
+        projectile: '#ef4444'
+    },
+    electric: {
+        label: 'Eléctrico',
+        body: '#1d4ed8',
+        belly: '#bae6fd',
+        wing: '#0284c7',
+        horn: '#38bdf8',
+        accent: '#22d3ee',
+        projectile: '#38bdf8'
+    },
+    astral: {
+        label: 'Astral',
+        body: '#581c87',
+        belly: '#f3e8ff',
+        wing: '#7e22ce',
+        horn: '#f5d0fe',
+        accent: '#c084fc',
+        projectile: '#e879f9'
+    }
+};
+
+function addAffinity(type, amount) {
+    state.affinities[type] = (state.affinities[type] || 0) + amount;
+}
+
+function gainXP(amount) {
+    const prevStage = getEvolutionStage();
+    state.xp += amount;
+    const needed = state.level * 100;
+
+    if (state.xp >= needed) {
+        state.xp -= needed;
+        state.level++;
+        const newStage = getEvolutionStage();
+
+        if (newStage > prevStage) {
+            playSfx('evolve');
+            spawnParticles(dragonPos.x, dragonPos.y - 30, 'star', 28);
+            const stageNames = ['', 'Huevo', 'Cría de Dragón', 'Dragón Joven', 'Dragón Ancestral'];
+            const branch = ELEMENT_STYLES[getElementalBranch()].label;
+            showToast(`✨ ¡EVOLUCIÓN! ${state.name} ahora es ${stageNames[newStage]} (${branch})`);
+            setSpeech(`¡GROAAAR! ¡Evolucioné a ${stageNames[newStage]} ${branch}! 🔥✨`);
+            if (newStage >= 3) unlockAchievement('elemental_wake');
+        } else {
+            playSfx('coin');
+            spawnParticles(dragonPos.x, dragonPos.y - 30, 'star', 14);
+            showToast(`⭐ ¡Nivel ${state.level} alcanzado!`);
+        }
+    }
+    saveState();
+    updateUI();
+}
+
+function unlockAchievement(id) {
+    if (state.achievements.includes(id)) return;
+    const ach = ACHIEVEMENTS_CATALOG.find(a => a.id === id);
+    if (!ach) return;
+    state.achievements.push(id);
+    state.coins += ach.reward;
+    playSfx('achievement');
+    showToast(`🏆 Logro Secreto: ${ach.title} (+${ach.reward} 🪙)`);
+    saveState();
+    updateUI();
+}
+
+/**
+ * ============================================================================
+ * 4. SENSORES DEL DISPOSITIVO (Batería, Acelerómetro, Reloj Real)
+ * ============================================================================
+ */
+let batteryInfo = { level: 1, charging: false, supported: false };
+
+async function initBatterySensor() {
+    try {
+        if ('getBattery' in navigator) {
+            const bat = await navigator.getBattery();
+            batteryInfo.supported = true;
+            const syncBattery = () => {
+                batteryInfo.level = bat.level;
+                batteryInfo.charging = bat.charging;
+                const pct = Math.round(bat.level * 100);
+                const icon = bat.charging ? '⚡' : (pct <= 20 ? '🪫' : '🔋');
+                document.getElementById('battery-pill').classList.remove('hidden');
+                document.getElementById('battery-icon').textContent = icon;
+                document.getElementById('battery-text').textContent = `${pct}%`;
+                document.getElementById('mobile-bat-badge').textContent = `${icon}${pct}%`;
+
+                // Reacción de Drako a batería baja o carga
+                if (bat.charging) {
+                    setSpeech('¡Bzzz! ¡Siento energía eléctrica fluyendo por mis escamas! ⚡🔋');
+                } else if (pct <= 20) {
+                    setSpeech(`¡Bostezo! Tu batería está al ${pct}%... ¡conéctanos para recargar fuego! 🪫`);
+                }
+            };
+            syncBattery();
+            bat.addEventListener('levelchange', syncBattery);
+            bat.addEventListener('chargingchange', syncBattery);
+        }
+    } catch (e) {
+        // Fallback silencioso si el navegador bloquea Battery API
+    }
+}
+
+// Acelerómetro (Mecer / Agitar en móvil + botones en PC)
+let motionEnabled = false;
+let lastShakeTime = 0;
+
+function triggerRockDragon() {
+    ensureAudio();
+    rockingTimer = 2.5;
+    playSfx('chirp');
+    if (state.isSleeping) {
+        state.energy = Math.min(100, state.energy + 6);
+        setSpeech('Zzz... qué mecidita tan relajante... 🌙💤');
+    } else {
+        state.happiness = Math.min(100, state.happiness + 4);
+        addAffinity('astral', 2);
+        setSpeech('¡Me encanta que me arrulles suavemente! 🥰✨');
+    }
+    updateUI();
+}
+
+function triggerShakeDragon() {
+    ensureAudio();
+    dizzyTimer = 3.2;
+    jumpVel = -9;
+    playSfx('sneeze');
+    spawnParticles(dragonPos.x, dragonPos.y - 45, 'star', 12);
+    unlockAchievement('dizzy_dragon');
+    if (state.isSleeping) {
+        state.isSleeping = false;
+        setSpeech('¡WHOA! ¡Terremoto! ¡Ya desperté, ya desperté! 😵‍💫💫');
+    } else {
+        setSpeech('¡Oye, despacio! ¡Veo dragoncitos dando vueltas! 😵‍💫⭐');
+    }
+    updateUI();
+}
+
+function initMotionListener() {
+    if (motionEnabled) return;
+    try {
+        window.addEventListener('devicemotion', (event) => {
+            const acc = event.accelerationIncludingGravity;
+            if (!acc) return;
+            const total = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+            const now = Date.now();
+            if (now - lastShakeTime < 1400) return;
+
+            if (total > 26) {
+                lastShakeTime = now;
+                triggerShakeDragon();
+            } else if (total > 15.5 && total <= 26) {
+                lastShakeTime = now;
+                triggerRockDragon();
+            }
+        });
+        motionEnabled = true;
+    } catch (e) {}
+}
+
+async function requestIOSMotionPermission() {
+    try {
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+            const res = await DeviceMotionEvent.requestPermission();
+            if (res === 'granted') initMotionListener();
+        } else {
+            initMotionListener();
+        }
+    } catch (e) {}
+}
+
+// Determinar momento del día según reloj real o modo manual
+function getTimePhase() {
+    if (state.timeMode === 'day') return 'day';
+    if (state.timeMode === 'night') return 'night';
+    const hour = new Date().getHours();
+    if (hour >= 6 && hour < 8) return 'dawn';
+    if (hour >= 8 && hour < 18) return 'day';
+    if (hour >= 18 && hour < 20) return 'sunset';
+    return 'night';
+}
+
+/**
+ * ============================================================================
+ * 5. MOTOR CANVAS 2D: ESCENARIO, DRAGONCITO EVOLUTIVO, EVENTOS Y MINIJUEGOS
+ * ============================================================================
+ */
+const canvas = document.getElementById('pet-canvas');
+const ctx = canvas.getContext('2d');
+
+let cw = 360, ch = 260;
+let animTime = 0;
+
+// Posición y física autónoma de Drako
+let dragonPos = { x: 180, y: 180, targetX: 180, facing: 1 };
+let jumpOffset = 0;
+let jumpVel = 0;
+let pointer = { x: 180, y: 120, active: false };
+
+// Temporizadores de estados expresivos
+let blinkTimer = 2.0;
+let isBlinking = false;
+let mouthTimer = 0;
+let fireTimer = 0;
+let dizzyTimer = 0;
+let rockingTimer = 0;
+let aiWanderTimer = 2.5;
+let mischiefTimer = 18;
+
+// Entidades dinámicas en el escenario
+let particles = [];
+let ashes = [];        // Cenizas limpiables en el suelo
+let fireflies = [];    // Luciérnagas sorpresa volando
+let chests = [];       // Cofres misteriosos en paracaídas
+let bgStars = [];
+
+// Estado de Modo Enfoque (Pomodoro)
+let focusSession = {
+    active: false,
+    remainingSec: 0,
+    totalSec: 0,
+    intervalId: null,
+    hiddenAt: null
+};
+
+// Estado de Minijuegos Arcade
+let minigame = {
+    active: false,
+    type: null, // 'gems' | 'target'
+    score: 0,
+    timeLeft: 30,
+    items: [],
+    projectiles: []
+};
+
+function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cw = Math.max(100, rect.width);
+    ch = Math.max(100, rect.height);
+    canvas.width = cw * dpr;
+    canvas.height = ch * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    dragonPos.y = ch * 0.72;
+    dragonPos.x = Math.min(Math.max(60, dragonPos.x), cw - 60);
+    dragonPos.targetX = dragonPos.x;
+
+    bgStars = [];
+    for (let i = 0; i < 40; i++) {
+        bgStars.push({
+            x: Math.random() * cw,
+            y: Math.random() * (ch * 0.65),
+            r: Math.random() * 1.8 + 0.7,
+            phase: Math.random() * Math.PI * 2
+        });
+    }
+}
+window.addEventListener('resize', resizeCanvas);
+
+function spawnParticles(x, y, type, count = 10) {
+    for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
+        const spd = Math.random() * 2.5 + 1;
+        particles.push({
+            x, y,
+            vx: type === 'fire' ? dragonPos.facing * (Math.random() * 4.5 + 2.5) : Math.cos(ang) * spd,
+            vy: type === 'fire' ? (Math.random() - 0.5) * 2.2 : Math.sin(ang) * spd - 1.4,
+            life: 1,
+            decay: Math.random() * 0.025 + 0.02,
+            size: Math.random() * 7 + 5,
+            type
+        });
+    }
+}
+
+// Dibujar cielo y terreno según la hora real
+function drawWorld() {
+    const phase = getTimePhase();
+    const grad = ctx.createLinearGradient(0, 0, 0, ch);
+
+    if (phase === 'night') {
+        grad.addColorStop(0, '#060918');
+        grad.addColorStop(0.65, '#17153b');
+        grad.addColorStop(1, '#1e1b4b');
+    } else if (phase === 'dawn') {
+        grad.addColorStop(0, '#312e81');
+        grad.addColorStop(0.5, '#f472b6');
+        grad.addColorStop(1, '#fde68a');
+    } else if (phase === 'sunset') {
+        grad.addColorStop(0, '#1e1b4b');
+        grad.addColorStop(0.5, '#ea580c');
+        grad.addColorStop(1, '#fcd34d');
+    } else {
+        grad.addColorStop(0, '#0284c7');
+        grad.addColorStop(0.6, '#7dd3fc');
+        grad.addColorStop(1, '#dcfce7');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // Estrellas y luna en noche/amanecer
+    if (phase === 'night' || phase === 'dawn') {
+        bgStars.forEach(s => {
+            const alpha = 0.35 + 0.65 * Math.sin(animTime * 2.5 + s.phase);
+            ctx.fillStyle = `rgba(255, 255, 230, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, Math.max(0.5, s.r), 0, Math.PI * 2);
+            ctx.fill();
+        });
+        if (phase === 'night') {
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(cw - 45, 38, 16, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#0c1029';
+            ctx.beginPath();
+            ctx.arc(cw - 38, 34, 13, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    } else {
+        // Nubes suaves de día
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        const cx1 = ((animTime * 10) % (cw + 140)) - 70;
+        ctx.beginPath();
+        ctx.arc(cx1, 45, 18, 0, Math.PI * 2);
+        ctx.arc(cx1 + 18, 40, 22, 0, Math.PI * 2);
+        ctx.arc(cx1 + 36, 46, 16, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Suelo / Pradera
+    ctx.fillStyle = phase === 'night' ? '#0f172a' : (phase === 'sunset' ? '#365314' : '#22c55e');
+    ctx.beginPath();
+    ctx.ellipse(cw / 2, ch + 28, Math.max(10, cw * 0.75), 65, 0, Math.PI, 0);
+    ctx.fill();
+
+    // Cenizas limpiables en el suelo
+    ashes.forEach(a => {
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.ellipse(a.x, a.y, 11, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.arc(a.x - 3, a.y - 2, 3, 0, Math.PI * 2);
+        ctx.fill();
+    });
+}
+
+// Dibujar Portal Mágico cuando Drako está de expedición
+function drawExpeditionPortal() {
+    const px = cw / 2;
+    const py = ch * 0.65;
+    const pulse = Math.sin(animTime * 4) * 5;
+
+    ctx.save();
+    ctx.translate(px, py);
+
+    // Anillos concéntricos giratorios
+    for (let i = 3; i >= 1; i--) {
+        ctx.strokeStyle = i === 1 ? '#38bdf8' : (i === 2 ? '#a855f7' : '#f472b6');
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, Math.max(5, 24 * i + pulse), Math.max(5, 34 * i + pulse), animTime * (i % 2 === 0 ? 1 : -1) * 0.5, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+    ctx.font = '26px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🧭', 0, 0);
+    ctx.restore();
+}
+
+// Dibujar al Dragoncito según Etapa (1 a 4) y Variante Elemental
+function drawDragonEntity() {
+    if (state.expedition) {
+        drawExpeditionPortal();
+        return;
+    }
+
+    const stage = getEvolutionStage();
+    const branchKey = getElementalBranch();
+    const pal = ELEMENT_STYLES[branchKey];
+
+    const cx = dragonPos.x;
+    const baseY = dragonPos.y;
+    const astralHover = (branchKey === 'astral' && stage >= 3 && !state.isSleeping) ? Math.sin(animTime * 3.5) * 7 - 6 : 0;
+    const breath = Math.sin(animTime * 3.2);
+    const cy = baseY + jumpOffset + astralHover + (state.isSleeping ? 6 : breath * 2.5);
+
+    // Sombra en el suelo (con radios protegidos con Math.max)
+    const shadowRatio = Math.max(0.25, 1 - Math.abs(jumpOffset + astralHover) * 0.008);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(cx, baseY + 26, Math.max(4, 38 * shadowRatio), Math.max(2, 9 * shadowRatio), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // ---- ETAPA 1: HUEVO MÍSTICO ----
+    if (stage === 1) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        const wobble = Math.sin(animTime * (rockingTimer > 0 ? 10 : 4)) * (rockingTimer > 0 ? 0.25 : 0.08);
+        ctx.rotate(wobble);
+
+        // Nido de ramitas
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath();
+        ctx.ellipse(0, 22, 36, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cuerpo del huevo
+        ctx.fillStyle = pal.body;
+        ctx.beginPath();
+        ctx.ellipse(0, -4, 24, 31, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Manchas brillantes
+        ctx.fillStyle = pal.horn;
+        ctx.beginPath();
+        ctx.arc(-8, -10, 5, 0, Math.PI * 2);
+        ctx.arc(9, 2, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Grietas luminosas según XP acumulado
+        if (state.xp >= 35) {
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-10, -8);
+            ctx.lineTo(-2, -2);
+            ctx.lineTo(5, -9);
+            ctx.lineTo(12, -3);
+            ctx.stroke();
+        }
+        ctx.restore();
+        return;
+    }
+
+    // ---- ETAPAS 2, 3 Y 4: DRAGÓN EVOLUTIVO ----
+    const stageScale = stage === 2 ? 0.86 : (stage === 3 ? 1.02 : 1.18);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(stageScale * dragonPos.facing, stageScale);
+
+    // Aura elemental en Etapa 4 (Dragón Ancestral)
+    if (stage === 4) {
+        ctx.save();
+        ctx.strokeStyle = pal.accent;
+        ctx.globalAlpha = 0.45 + 0.25 * Math.sin(animTime * 4);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, -5, 52 + Math.sin(animTime * 5) * 3, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // 1. COLA
+    const tailWag = Math.sin(animTime * 4.5) * 9;
+    ctx.fillStyle = pal.body;
+    ctx.beginPath();
+    ctx.moveTo(-16, 12);
+    ctx.quadraticCurveTo(-56, 16 + tailWag, -66, -6 + tailWag);
+    ctx.quadraticCurveTo(-50, 2 + tailWag, -20, 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Punta elemental en la cola
+    ctx.fillStyle = pal.accent;
+    ctx.beginPath();
+    ctx.arc(-66, -6 + tailWag, stage >= 3 ? 7 : 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. ALAS (crecen por etapa)
+    const wingSpan = stage === 2 ? 0.65 : (stage === 3 ? 1.0 : 1.3);
+    const flap = state.isSleeping ? 0.1 : Math.sin(animTime * 6.5) * 0.35;
+    ctx.save();
+    ctx.translate(-10, -8);
+    ctx.rotate(-0.2 + flap);
+    ctx.scale(wingSpan, wingSpan);
+    ctx.fillStyle = pal.wing;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-28, -32, -44, -8);
+    ctx.quadraticCurveTo(-28, -3, -24, 10);
+    ctx.quadraticCurveTo(-12, 3, -8, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // 3. CUERPO Y BARRIGA
+    ctx.fillStyle = pal.body;
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 26, 29, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = pal.belly;
+    ctx.beginPath();
+    ctx.ellipse(6, 8, 17, 22, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Grietas de lava si es Volcánico
+    if (branchKey === 'volcanic' && stage >= 3) {
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-14, -2);
+        ctx.lineTo(-6, 6);
+        ctx.lineTo(-15, 14);
+        ctx.stroke();
+    }
+
+    // Accesorios de cuello (Bufanda o Collar Estelar)
+    if (state.equippedAccessory === 'scarf') {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.roundRect(-18, -18, 38, 10, 5);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.roundRect(-22, -12, 9, 20, 4);
+        ctx.fill();
+    } else if (state.equippedAccessory === 'collar') {
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, -14, 17, 0.2, Math.PI - 0.2);
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(6, 1, 5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 4. PATITAS
+    ctx.fillStyle = pal.body;
+    ctx.beginPath();
+    ctx.ellipse(-12, 31, 10, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(12, 31, 10, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 5. CABEZA
+    ctx.save();
+    ctx.translate(5, -24);
+
+    // Cuernos (más largos en etapas superiores)
+    const hornLen = stage === 2 ? 14 : (stage === 3 ? 22 : 28);
+    ctx.fillStyle = pal.horn;
+    ctx.beginPath();
+    ctx.moveTo(-12, -16);
+    ctx.lineTo(-18, -16 - hornLen);
+    ctx.lineTo(-4, -18);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cresta eléctrica si es variante Eléctrica
+    if (branchKey === 'electric' && stage >= 3) {
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(-4, -20);
+        ctx.lineTo(4, -36);
+        ctx.lineTo(8, -18);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // Cráneo y hocico
+    ctx.fillStyle = pal.body;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 24, 21, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(16, 4, 16, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ojos
+    if (state.isSleeping || isBlinking) {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(6, -4, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+    } else if (dizzyTimer > 0) {
+        // Espiral de mareo
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(6, -4, 6, 0, Math.PI * 1.5);
+        ctx.stroke();
+    } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(6, -4, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        const lookX = pointer.active ? Math.sign(pointer.x - cx) * dragonPos.facing * 2.2 : 2;
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(6 + lookX, -4, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(5 + lookX, -5.5, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Boca
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    if (fireTimer > 0 || mouthTimer > 0) {
+        ctx.fillStyle = '#be123c';
+        ctx.beginPath();
+        ctx.ellipse(19, 9, 7, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+    } else {
+        ctx.beginPath();
+        ctx.arc(17, 7, 7, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+    }
+
+    // Accesorios de cabeza (Corona, Lentes Cool, Gorrito de dormir o Lentes de Estudio)
+    if (focusSession.active) {
+        // Lentes de estudio en Modo Enfoque
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(1, -10, 11, 10);
+        ctx.beginPath();
+        ctx.moveTo(12, -5);
+        ctx.lineTo(20, -4);
+        ctx.stroke();
+    } else if (state.isSleeping && getTimePhase() === 'night') {
+        // Gorrito de dormir nocturno
+        ctx.fillStyle = '#6366f1';
+        ctx.beginPath();
+        ctx.moveTo(-16, -16);
+        ctx.lineTo(-28, -36);
+        ctx.lineTo(6, -18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-28, -36, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+    } else if (state.equippedAccessory === 'crown') {
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.moveTo(-10, -19);
+        ctx.lineTo(-12, -31);
+        ctx.lineTo(-4, -24);
+        ctx.lineTo(1, -33);
+        ctx.lineTo(6, -24);
+        ctx.lineTo(12, -30);
+        ctx.lineTo(10, -19);
+        ctx.closePath();
+        ctx.fill();
+    } else if (state.equippedAccessory === 'glasses') {
+        ctx.fillStyle = '#090d16';
+        ctx.beginPath();
+        ctx.roundRect(1, -9, 13, 8, 2);
+        ctx.fill();
+    }
+
+    ctx.restore(); // Fin cabeza
+    ctx.restore(); // Fin dragón
+
+    // Libro flotante en Modo Enfoque
+    if (focusSession.active) {
+        const bookY = cy - 48 + Math.sin(animTime * 4) * 3;
+        ctx.font = '20px serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('📖', cx + dragonPos.facing * 32, bookY);
+    }
+
+    // Estrellitas de mareo
+    if (dizzyTimer > 0) {
+        for (let i = 0; i < 3; i++) {
+            const a = animTime * 6 + (i * Math.PI * 2) / 3;
+            ctx.font = '13px serif';
+            ctx.fillText('💫', cx + Math.cos(a) * 24, cy - 52 + Math.sin(a) * 6);
+        }
+    }
+
+    // Aliento de fuego continuo
+    if (fireTimer > 0) {
+        spawnParticles(cx + dragonPos.facing * 34 * stageScale, cy - 16 * stageScale, 'fire', 3);
+    }
+}
+
+// Dibujar eventos sorpresa (Luciérnagas y Cofres Misteriosos) y Partículas
+function updateAndDrawEvents(dt) {
+    // Generar luciérnaga sorpresa ocasional
+    if (!minigame.active && !state.expedition && fireflies.length === 0 && Math.random() < 0.004) {
+        const fromLeft = Math.random() < 0.5;
+        fireflies.push({
+            x: fromLeft ? -15 : cw + 15,
+            y: Math.random() * (ch * 0.45) + 35,
+            vx: fromLeft ? 55 : -55,
+            phase: 0
+        });
+    }
+
+    // Actualizar y dibujar luciérnagas
+    for (let i = fireflies.length - 1; i >= 0; i--) {
+        const f = fireflies[i];
+        f.x += f.vx * dt;
+        f.phase += dt * 6;
+        const fy = f.y + Math.sin(f.phase) * 14;
+
+        const g = ctx.createRadialGradient(f.x, fy, 2, f.x, fy, 16);
+        g.addColorStop(0, '#fef08a');
+        g.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(f.x, fy, 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(f.x, fy, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (f.x < -30 || f.x > cw + 30) fireflies.splice(i, 1);
+    }
+
+    // Generar cofre misterioso en paracaídas ocasional
+    if (!minigame.active && !state.expedition && chests.length === 0 && Math.random() < 0.002) {
+        chests.push({
+            x: Math.random() * (cw - 80) + 40,
+            y: -25,
+            vy: 28
+        });
+    }
+
+    for (let i = chests.length - 1; i >= 0; i--) {
+        const c = chests[i];
+        c.y += c.vy * dt;
+        // Paracaídas
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(c.x, c.y - 16, 14, Math.PI, 0);
+        ctx.fill();
+        ctx.font = '20px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🎁', c.x, c.y);
+
+        if (c.y > ch - 25) chests.splice(i, 1);
+    }
+
+    // Partículas generales
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        if (p.type === 'fire') {
+            ctx.fillStyle = p.life > 0.5 ? '#fde047' : '#f97316';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, Math.max(1, p.size * p.life), 0, Math.PI * 2);
+            ctx.fill();
+        } else if (p.type === 'heart') {
+            ctx.font = '14px serif';
+            ctx.fillText('💖', p.x, p.y);
+        } else if (p.type === 'zzz') {
+            ctx.fillStyle = '#c7d2fe';
+            ctx.font = 'bold 13px Fredoka, sans-serif';
+            ctx.fillText('Zzz', p.x, p.y);
+        } else {
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+}
+
+// Lógica de los 2 Minijuegos Arcade
+function updateAndDrawMinigame(dt) {
+    if (!minigame.active) return;
+
+    minigame.timeLeft -= dt;
+    document.getElementById('minigame-time-hud').textContent = Math.max(0, Math.ceil(minigame.timeLeft));
+
+    if (minigame.timeLeft <= 0) {
+        finishMinigame();
+        return;
+    }
+
+    if (minigame.type === 'gems') {
+        // Generar gemas o bloques de hielo
+        if (Math.random() < 0.05) {
+            const isIce = Math.random() < 0.28;
+            minigame.items.push({
+                x: Math.random() * (cw - 50) + 25,
+                y: -20,
+                vy: 120 + Math.random() * 60,
+                isIce
+            });
+        }
+        for (let i = minigame.items.length - 1; i >= 0; i--) {
+            const it = minigame.items[i];
+            it.y += it.vy * dt;
+            ctx.font = '22px serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(it.isIce ? '🧊' : '💎', it.x, it.y);
+
+            // Colisión con Drako
+            if (Math.hypot(it.x - dragonPos.x, it.y - (dragonPos.y - 15)) < 36) {
+                minigame.items.splice(i, 1);
+                if (it.isIce) {
+                    minigame.score = Math.max(0, minigame.score - 2);
+                    playSfx('sneeze');
+                    jumpVel = -5;
+                } else {
+                    minigame.score += 3;
+                    playSfx('coin');
+                    spawnParticles(it.x, it.y, 'star', 6);
+                }
+                document.getElementById('minigame-score-hud').textContent = minigame.score;
+                continue;
+            }
+            if (it.y > ch + 20) minigame.items.splice(i, 1);
+        }
+    } else if (minigame.type === 'target') {
+        // Dianas móviles
+        if (minigame.items.length < 3 && Math.random() < 0.04) {
+            minigame.items.push({
+                x: Math.random() * (cw - 70) + 35,
+                y: Math.random() * (ch * 0.45) + 45,
+                vx: (Math.random() < 0.5 ? 1 : -1) * (60 + Math.random() * 50)
+            });
+        }
+        minigame.items.forEach(t => {
+            t.x += t.vx * dt;
+            if (t.x < 28 || t.x > cw - 28) t.vx *= -1;
+            ctx.font = '26px serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🎯', t.x, t.y);
+        });
+
+        // Proyectiles disparados
+        for (let i = minigame.projectiles.length - 1; i >= 0; i--) {
+            const pr = minigame.projectiles[i];
+            pr.x += pr.vx * dt;
+            pr.y += pr.vy * dt;
+            ctx.fillStyle = ELEMENT_STYLES[getElementalBranch()].projectile;
+            ctx.beginPath();
+            ctx.arc(pr.x, pr.y, 7, 0, Math.PI * 2);
+            ctx.fill();
+
+            let hit = false;
+            for (let j = minigame.items.length - 1; j >= 0; j--) {
+                const t = minigame.items[j];
+                if (Math.hypot(pr.x - t.x, pr.y - t.y) < 26) {
+                    minigame.items.splice(j, 1);
+                    minigame.score += 5;
+                    document.getElementById('minigame-score-hud').textContent = minigame.score;
+                    playSfx('fire');
+                    spawnParticles(t.x, t.y, 'star', 10);
+                    hit = true;
+                    break;
+                }
+            }
+            if (hit || pr.y < -20 || pr.x < -20 || pr.x > cw + 20) {
+                minigame.projectiles.splice(i, 1);
+            }
+        }
+    }
+}
+
+// Bucle principal 60 FPS
+let lastTs = performance.now();
+function loop(now) {
+    const dt = Math.min((now - lastTs) / 1000, 0.1);
+    lastTs = now;
+    animTime += dt;
+
+    if (mouthTimer > 0) mouthTimer -= dt;
+    if (fireTimer > 0) fireTimer -= dt;
+    if (dizzyTimer > 0) dizzyTimer -= dt;
+    if (rockingTimer > 0) rockingTimer -= dt;
+
+    // Física de salto
+    if (jumpOffset !== 0 || jumpVel !== 0) {
+        jumpOffset += jumpVel * dt * 60;
+        jumpVel += 0.85 * dt * 60;
+        if (jumpOffset >= 0) {
+            jumpOffset = 0;
+            jumpVel = 0;
+        }
+    }
+
+    // Parpadeo natural
+    blinkTimer -= dt;
+    if (blinkTimer <= 0) {
+        isBlinking = !isBlinking;
+        blinkTimer = isBlinking ? 0.14 : (2.2 + Math.random() * 3);
+    }
+
+    // IA Autónoma de movimiento y travesuras
+    if (!state.isSleeping && !state.expedition && !focusSession.active && getEvolutionStage() >= 2) {
+        if (minigame.active && minigame.type === 'gems' && pointer.active) {
+            dragonPos.targetX = Math.min(Math.max(40, pointer.x), cw - 40);
+        } else {
+            aiWanderTimer -= dt;
+            if (aiWanderTimer <= 0) {
+                dragonPos.targetX = Math.random() * (cw - 110) + 55;
+                aiWanderTimer = 2.5 + Math.random() * 3;
+            }
+        }
+
+        const dx = dragonPos.targetX - dragonPos.x;
+        if (Math.abs(dx) > 3) {
+            const speed = minigame.active ? 260 : 52;
+            dragonPos.x += Math.sign(dx) * Math.min(Math.abs(dx), speed * dt);
+            dragonPos.facing = dx > 0 ? 1 : -1;
+        }
+
+        // Travesura autónoma ocasional: empujar botones
+        mischiefTimer -= dt;
+        if (mischiefTimer <= 0 && !minigame.active) {
+            mischiefTimer = 24 + Math.random() * 15;
+            triggerAutonomousMischief();
+        }
+    }
+
+    if (state.isSleeping && Math.random() < 0.025) {
+        spawnParticles(dragonPos.x + 15, dragonPos.y - 35, 'zzz', 1);
+    }
+
+    ctx.clearRect(0, 0, cw, ch);
+    drawWorld();
+    drawDragonEntity();
+    updateAndDrawEvents(dt);
+    updateAndDrawMinigame(dt);
+
+    requestAnimationFrame(loop);
+}
+
+/**
+ * ============================================================================
+ * 6. INTERACCIONES TÁCTILES EN CANVAS Y TRAVESURAS
+ * ============================================================================
+ */
+function getCanvasCoords(e) {
+    const rect = canvas.getBoundingClientRect();
+    const cx = e.touches ? e.touches[0].clientX : e.clientX;
+    const cy = e.touches ? e.touches[0].clientY : e.clientY;
+    return { x: cx - rect.left, y: cy - rect.top };
+}
+
+canvas.addEventListener('mousemove', (e) => {
+    const p = getCanvasCoords(e);
+    pointer = { x: p.x, y: p.y, active: true };
+});
+canvas.addEventListener('touchmove', (e) => {
+    const p = getCanvasCoords(e);
+    pointer = { x: p.x, y: p.y, active: true };
+}, { passive: true });
+
+canvas.addEventListener('click', (e) => {
+    ensureAudio();
+    requestIOSMotionPermission();
+    const p = getCanvasCoords(e);
+    pointer = { x: p.x, y: p.y, active: true };
+
+    // Si hay botón chueco por travesura, enderezarlo al tocar
+    clearMischiefButtons();
+
+    // 1. Minijuego Tiro Ígneo: disparar proyectil hacia donde se tocó
+    if (minigame.active && minigame.type === 'target') {
+        const startX = dragonPos.x;
+        const startY = dragonPos.y - 25;
+        const ang = Math.atan2(p.y - startY, p.x - startX);
+        dragonPos.facing = p.x >= startX ? 1 : -1;
+        mouthTimer = 0.25;
+        minigame.projectiles.push({
+            x: startX,
+            y: startY,
+            vx: Math.cos(ang) * 340,
+            vy: Math.sin(ang) * 340
+        });
+        return;
+    }
+
+    // 2. Atrapar Luciérnaga sorpresa
+    for (let i = fireflies.length - 1; i >= 0; i--) {
+        if (Math.hypot(p.x - fireflies[i].x, p.y - fireflies[i].y) < 34) {
+            fireflies.splice(i, 1);
+            state.coins += 15;
+            gainXP(15);
+            playSfx('coin');
+            spawnParticles(p.x, p.y, 'star', 14);
+            setSpeech('¡Atrápaste una luciérnaga mágica! +15 🪙 ✨');
+            unlockAchievement('firefly_hunter');
+            updateUI();
+            return;
+        }
+    }
+
+    // 3. Abrir Cofre Misterioso
+    for (let i = chests.length - 1; i >= 0; i--) {
+        if (Math.hypot(p.x - chests[i].x, p.y - chests[i].y) < 36) {
+            chests.splice(i, 1);
+            const bonus = 25 + Math.floor(Math.random() * 35);
+            state.coins += bonus;
+            state.happiness = Math.min(100, state.happiness + 10);
+            playSfx('evolve');
+            spawnParticles(p.x, p.y, 'star', 18);
+            setSpeech(`¡Cofre misterioso abierto! Encontraste +${bonus} monedas 🎁🪙`);
+            updateUI();
+            return;
+        }
+    }
+
+    // 4. Limpiar cenizas del suelo
+    for (let i = ashes.length - 1; i >= 0; i--) {
+        if (Math.hypot(p.x - ashes[i].x, p.y - ashes[i].y) < 28) {
+            ashes.splice(i, 1);
+            state.coins += 5;
+            state.stats.ashesCleaned++;
+            playSfx('coin');
+            spawnParticles(p.x, p.y, 'star', 8);
+            setSpeech('¡Gracias por mantener mi nido limpio! +5 🪙');
+            if (state.stats.ashesCleaned >= 10) unlockAchievement('clean_10');
+            updateUI();
+            return;
+        }
+    }
+
+    // 5. Zonas táctiles sobre Drako
+    if (state.expedition) {
+        setSpeech('¡Drako está de expedición! Mira el reloj en la pestaña Explorar 🧭');
+        return;
+    }
+
+    const dx = p.x - dragonPos.x;
+    const dy = p.y - dragonPos.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < 65) {
+        if (getEvolutionStage() === 1) {
+            // Calentar huevo
+            rockingTimer = 1.2;
+            state.fire = Math.min(100, state.fire + 5);
+            playSfx('chirp');
+            spawnParticles(dragonPos.x, dragonPos.y - 20, 'heart', 5);
+            setSpeech('¡El cascarón vibra con calorcito! 🔥🥚');
+            gainXP(18);
+            return;
+        }
+
+        if (state.isSleeping) {
+            setSpeech('Zzz... dejame dormir un ratito más... 😴');
+            return;
+        }
+
+        // Zona Hocico (estornudo de chispas)
+        if (Math.sign(dx) === dragonPos.facing && Math.abs(dx) > 14 && dy < 5) {
+            fireTimer = 0.65;
+            mouthTimer = 0.65;
+            state.stats.sneezes++;
+            playSfx('sneeze');
+            setSpeech('¡ACHÚUU! ¡Ups, se me escapó una llamita! 🤧🔥');
+            if (ashes.length < 5) {
+                ashes.push({ x: dragonPos.x + dragonPos.facing * 45, y: dragonPos.y + 24 });
+            }
+            if (state.stats.sneezes >= 5) unlockAchievement('sneeze_5');
+            updateUI();
+            return;
+        }
+
+        // Zona Cola (salto sorprendido)
+        if (Math.sign(dx) !== dragonPos.facing && Math.abs(dx) > 20) {
+            jumpVel = -9;
+            mouthTimer = 0.4;
+            playSfx('chirp');
+            setSpeech('¡KYAAA! ¡Mi cola no es una palanca! 🐉⚡');
+            return;
+        }
+
+        // Zona Cabeza/Cuerpo (mimos y ronroneo)
+        jumpVel = -5;
+        state.happiness = Math.min(100, state.happiness + 4);
+        addAffinity('astral', 2);
+        playSfx('chirp');
+        spawnParticles(p.x, p.y, 'heart', 6);
+        setSpeech('¡Prrr-grrr! ¡Me encantan los mimos en la cabeza! 💖');
+        gainXP(6);
+    }
+});
+
+function triggerAutonomousMischief() {
+    const targets = document.querySelectorAll('.mischief-target');
+    if (!targets.length) return;
+    const chosen = targets[Math.floor(Math.random() * targets.length)];
+    chosen.classList.add(Math.random() < 0.5 ? 'btn-mischief-left' : 'btn-mischief-right');
+    jumpVel = -6;
+    playSfx('chirp');
+    setSpeech('¡Jijiji! ¡Empujé un botón con la cola! 😈🐉');
+}
+
+function clearMischiefButtons() {
+    document.querySelectorAll('.mischief-target').forEach(b => {
+        b.classList.remove('btn-mischief-left', 'btn-mischief-right');
+    });
+}
+
+/**
+ * ============================================================================
+ * 7. ACCIONES DE CUIDADO, EXPEDICIONES, MODO ENFOQUE Y TIENDA
+ * ============================================================================
+ */
+let speechTimer;
+function setSpeech(text) {
+    const bubble = document.getElementById('speech-bubble');
+    document.getElementById('speech-text').textContent = text;
+    bubble.classList.remove('speech-pop');
+    void bubble.offsetWidth;
+    bubble.classList.add('speech-pop');
+
+    clearTimeout(speechTimer);
+    speechTimer = setTimeout(() => {
+        document.getElementById('speech-text').textContent = getContextualThought();
+    }, 7000);
+}
+
+function getContextualThought() {
+    if (focusSession.active) return 'Shhh... estamos concentrados estudiando 📚✨';
+    if (state.expedition) return 'Drako está explorando tierras lejanas... 🧭';
+    if (state.isSleeping) return 'Zzz... soñando con montañas de gemas... 💤';
+    if (state.hunger < 30) return '¡Drama total! ¡Mi pancita ruge como volcán! 🍖';
+    if (state.energy < 25) return 'Bostezo... mis alitas ya pesan mucho... 🥱';
+    if (state.fire < 25) return 'Brrr... mi llamita está bajita, ¡dame un chile! 🌶️';
+    return `¡${state.name} está listo para la aventura! 🔥`;
+}
+
+let toastTimer;
+function showToast(msg) {
+    const el = document.getElementById('toast-banner');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+}
+
+// Botones de Cuidado
+function feedAction(hungerAdd, happyAdd, fireAdd, affType, msg, isSpicy = false) {
+    ensureAudio();
+    clearMischiefButtons();
+    if (state.expedition) return showToast('Drako está de expedición');
+    if (state.isSleeping) return setSpeech('Zzz... despiértame primero para comer 😴');
+
+    state.hunger = Math.min(100, state.hunger + hungerAdd);
+    state.happiness = Math.min(100, state.happiness + happyAdd);
+    state.fire = Math.min(100, state.fire + fireAdd);
+    if (affType) addAffinity(affType, 4);
+
+    mouthTimer = 0.7;
+    jumpVel = -6;
+    if (isSpicy) {
+        fireTimer = 1.4;
+        playSfx('fire');
+    } else {
+        playSfx('chirp');
+        spawnParticles(dragonPos.x, dragonPos.y - 25, 'heart', 6);
+    }
+
+    if (getTimePhase() === 'night') unlockAchievement('night_owl');
+    setSpeech(msg);
+    gainXP(isSpicy ? 16 : 12);
+}
+
+document.getElementById('act-apple').addEventListener('click', () =>
+    feedAction(20, 5, 2, null, '¡Crunch! ¡Qué manzana tan crujiente! 🍎'));
+document.getElementById('act-meat').addEventListener('click', () =>
+    feedAction(35, 8, 5, null, '¡Ñam ñam! ¡Un festín digno de un dragón! 🍖'));
+document.getElementById('act-chili').addEventListener('click', () =>
+    feedAction(12, 10, 28, 'volcanic', '¡PICANTEEE! ¡Siento poder volcánico! 🌶️🔥', true));
+
+document.getElementById('act-sleep').addEventListener('click', () => {
+    ensureAudio();
+    clearMischiefButtons();
+    if (state.expedition) return showToast('Drako está de expedición');
+    if (focusSession.active) return showToast('Termina tu sesión de enfoque primero');
+
+    state.isSleeping = !state.isSleeping;
+    if (state.isSleeping) {
+        addAffinity('astral', 3);
+        setSpeech('Buenas noches... Zzz... 🌙✨');
+    } else {
+        jumpVel = -7;
+        playSfx('chirp');
+        setSpeech('¡Buenos días! ¡Baterías de dragón recargadas! ☀️');
+    }
+    saveState();
+    updateUI();
+});
+
+document.getElementById('act-train-fire').addEventListener('click', () => {
+    ensureAudio();
+    if (state.expedition || state.isSleeping) return;
+    if (state.energy < 12) return setSpeech('Estoy muy cansadito para entrenar fuego 🥱');
+
+    state.energy = Math.max(0, state.energy - 8);
+    state.fire = Math.min(100, state.fire + 15);
+    addAffinity('volcanic', 5);
+    fireTimer = 1.3;
+    mouthTimer = 1.3;
+    playSfx('fire');
+    setSpeech('¡FWOOSH! ¡Mi aliento de fuego es cada vez más fuerte! 🔥');
+    gainXP(15);
+});
+
+document.getElementById('act-pet-btn').addEventListener('click', () => {
+    ensureAudio();
+    if (state.expedition || state.isSleeping) return;
+    state.happiness = Math.min(100, state.happiness + 8);
+    addAffinity('astral', 4);
+    jumpVel = -6;
+    playSfx('chirp');
+    spawnParticles(dragonPos.x, dragonPos.y - 25, 'heart', 8);
+    setSpeech('¡Purrrr! ¡Nada como unos buenos mimos! 💖✨');
+    gainXP(10);
+});
+
+// Minijuegos Arcade
+function startMinigame(type) {
+    ensureAudio();
+    if (state.expedition) return showToast('Drako está de expedición');
+    if (state.isSleeping) return setSpeech('Despiértame primero para jugar 🎮');
+    if (state.energy < 15) return setSpeech('Necesito dormir antes de jugar 🥱');
+
+    minigame = {
+        active: true,
+        type,
+        score: 0,
+        timeLeft: 25,
+        items: [],
+        projectiles: []
+    };
+    document.getElementById('minigame-title-hud').textContent = type === 'gems' ? 'Lluvia de Gemas' : 'Tiro Ígneo';
+    document.getElementById('minigame-score-hud').textContent = '0';
+    document.getElementById('minigame-overlay-hud').classList.remove('hidden');
+    setSpeech(type === 'gems' ? '¡Desliza o toca para atrapar gemas! 💎' : '¡Toca las dianas para lanzar fuego! 🎯');
+}
+
+function finishMinigame() {
+    if (!minigame.active) return;
+    const pts = minigame.score;
+    const type = minigame.type;
+    minigame.active = false;
+    document.getElementById('minigame-overlay-hud').classList.add('hidden');
+
+    const coinsWon = Math.max(5, Math.floor(pts * 1.2));
+    state.coins += coinsWon;
+    state.energy = Math.max(0, state.energy - 10);
+    state.happiness = Math.min(100, state.happiness + 12);
+
+    if (type === 'gems') {
+        addAffinity('electric', 8);
+    } else {
+        addAffinity('volcanic', 5);
+        addAffinity('electric', 5);
+    }
+
+    playSfx('coin');
+    setSpeech(`¡Gran partida! Ganaste +${coinsWon} 🪙 y afinidad elemental ⚡`);
+    gainXP(15 + Math.floor(pts / 2));
+}
+
+document.getElementById('start-mg-gems').addEventListener('click', () => startMinigame('gems'));
+document.getElementById('start-mg-target').addEventListener('click', () => startMinigame('target'));
+document.getElementById('exit-minigame-btn').addEventListener('click', finishMinigame);
+
+// Modo Compañero de Enfoque (Pomodoro)
+window.startFocusSession = function(minutes) {
+    ensureAudio();
+    if (state.expedition) return showToast('Drako está de expedición');
+    if (focusSession.active) return;
+
+    state.isSleeping = false;
+    focusSession.active = true;
+    focusSession.totalSec = minutes * 60;
+    focusSession.remainingSec = minutes * 60;
+    focusSession.hiddenAt = null;
+
+    document.getElementById('focus-overlay-hud').classList.remove('hidden');
+    updateFocusDisplay();
+    setSpeech(`¡Modo Enfoque de ${minutes} min activado! Yo vigilo mientras te concentras 📚✨`);
+
+    focusSession.intervalId = setInterval(() => {
+        focusSession.remainingSec--;
+        updateFocusDisplay();
+        if (focusSession.remainingSec <= 0) {
+            completeFocusSession(minutes);
+        }
+    }, 1000);
+};
+
+function updateFocusDisplay() {
+    const m = String(Math.floor(focusSession.remainingSec / 60)).padStart(2, '0');
+    const s = String(focusSession.remainingSec % 60).padStart(2, '0');
+    document.getElementById('focus-timer-display').textContent = `${m}:${s}`;
+}
+
+function completeFocusSession(minutes) {
+    clearInterval(focusSession.intervalId);
+    focusSession.active = false;
+    document.getElementById('focus-overlay-hud').classList.add('hidden');
+
+    const rewardCoins = minutes >= 25 ? 120 : 35;
+    state.coins += rewardCoins;
+    state.stats.focusStreak++;
+    addAffinity('astral', minutes >= 25 ? 15 : 6);
+    playSfx('evolve');
+    spawnParticles(dragonPos.x, dragonPos.y - 30, 'star', 20);
+    unlockAchievement('focus_master');
+    setSpeech(`¡Sesión completada! Racha: ${state.stats.focusStreak} 🔥 (+${rewardCoins} 🪙)`);
+    gainXP(minutes >= 25 ? 60 : 20);
+}
+
+document.getElementById('cancel-focus-btn').addEventListener('click', () => {
+    clearInterval(focusSession.intervalId);
+    focusSession.active = false;
+    document.getElementById('focus-overlay-hud').classList.add('hidden');
+    setSpeech('Sesión cancelada. ¡La próxima vez lo lograremos juntos! 📚');
+});
+
+// Detectar si el usuario abandona la pestaña durante el Modo Enfoque
+document.addEventListener('visibilitychange', () => {
+    if (!focusSession.active) return;
+    if (document.hidden) {
+        focusSession.hiddenAt = Date.now();
+    } else if (focusSession.hiddenAt) {
+        const awaySec = (Date.now() - focusSession.hiddenAt) / 1000;
+        focusSession.hiddenAt = null;
+        if (awaySec > 12) {
+            setSpeech('¡Hey! Me distraíste saliendo de la app... ¡volvamos a concentrarnos! 👀📚');
+        }
+    }
+});
+
+// Expediciones Pasivas en Tiempo Real
+window.startExpedition = function(id, name, durationMin) {
+    ensureAudio();
+    if (state.expedition || focusSession.active || minigame.active) return;
+    if (getEvolutionStage() === 1) return setSpeech('¡Todavía soy un huevito! Ayúdame a eclosionar primero 🥚');
+
+    state.isSleeping = false;
+    state.expedition = {
+        id,
+        name,
+        durationMin,
+        endTime: Date.now() + durationMin * 60 * 1000
+    };
+    playSfx('chirp');
+    setSpeech(`¡Partiendo rumbo a ${name}! Volveré con tesoros 🧭✨`);
+    saveState();
+    updateUI();
+};
+
+document.getElementById('claim-exp-btn').addEventListener('click', () => {
+    if (!state.expedition) return;
+    const exp = state.expedition;
+    state.expedition = null;
+
+    const rewardsMap = { arroyo: 25, cristal: 80, crater: 150, astral: 240 };
+    const coins = rewardsMap[exp.id] || 40;
+    state.coins += coins;
+
+    if (exp.id === 'crater') addAffinity('volcanic', 10);
+    if (exp.id === 'astral') addAffinity('astral', 12);
+    if (exp.id === 'cristal') addAffinity('electric', 8);
+
+    // Posibilidad de descubrir una reliquia nueva
+    const unownedRelics = RELICS_CATALOG.filter(r => !state.relics.includes(r.id));
+    let relicText = '';
+    if (unownedRelics.length > 0 && (exp.durationMin >= 15 || Math.random() < 0.5)) {
+        const found = unownedRelics[Math.floor(Math.random() * unownedRelics.length)];
+        state.relics.push(found.id);
+        relicText = ` ¡Halló la reliquia ${found.icon} ${found.name}!`;
+    }
+
+    const logs = EXPEDITION_LOGS[exp.id] || ['¡Regresó sano y salvo!'];
+    const story = logs[Math.floor(Math.random() * logs.length)];
+    state.lastLog = `📜 ${exp.name}: ${story}${relicText}`;
+
+    playSfx('evolve');
+    spawnParticles(dragonPos.x, dragonPos.y - 30, 'star', 22);
+    unlockAchievement('explorer_1');
+    setSpeech(`¡Volví de ${exp.name}! +${coins} 🪙${relicText}`);
+    gainXP(exp.durationMin * 2 + 15);
+});
+
+// Tienda de Accesorios
+function renderShop() {
+    const grid = document.getElementById('shop-items-grid');
+    grid.innerHTML = '';
+    SHOP_CATALOG.forEach(item => {
+        const owned = state.ownedAccessories.includes(item.id);
+        const equipped = state.equippedAccessory === item.id;
+
+        const card = document.createElement('button');
+        card.className = `p-2 rounded-xl border text-left transition active:scale-95 flex flex-col justify-between ${
+            equipped ? 'bg-amber-500/20 border-amber-400' : 'bg-slate-800/90 border-slate-700 hover:bg-slate-800'
+        }`;
+        card.innerHTML = `
+            <div class="flex items-center justify-between w-full">
+                <span class="text-lg">${item.icon}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                    equipped ? 'bg-amber-400 text-slate-950' : (owned ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-900 text-amber-300')
+                }">
+                    ${equipped ? 'Equipado' : (owned ? 'Equipar' : `${item.price} 🪙`)}
+                </span>
+            </div>
+            <div class="font-display font-bold text-xs text-white mt-1">${item.name}</div>
+            <div class="text-[9px] text-slate-400 truncate">${item.desc}</div>
+        `;
+        card.onclick = () => {
+            ensureAudio();
+            if (!owned) {
+                if (state.coins < item.price) {
+                    showToast('No tienes suficientes monedas 🪙');
+                    return;
+                }
+                state.coins -= item.price;
+                state.ownedAccessories.push(item.id);
+                state.equippedAccessory = item.id;
+                playSfx('coin');
+                showToast(`¡Compraste y equipaste ${item.name}!`);
+            } else {
+                state.equippedAccessory = equipped ? null : item.id;
+                playSfx('chirp');
+            }
+            saveState();
+            updateUI();
+        };
+        grid.appendChild(card);
+    });
+}
+
+/**
+ * ============================================================================
+ * 8. ACTUALIZACIÓN DE INTERFAZ Y BUCLES PERIÓDICOS
+ * ============================================================================
+ */
+function updateUI() {
+    document.getElementById('hud-name').textContent = state.name;
+    document.getElementById('hud-level').textContent = state.level;
+    document.getElementById('hud-coins').textContent = state.coins;
+    document.getElementById('hud-streak').textContent = state.stats.focusStreak;
+
+    const stageNames = ['', 'Huevo Místico', 'Cría de Dragón', 'Dragón Joven', 'Dragón Ancestral'];
+    const stage = getEvolutionStage();
+    const branch = ELEMENT_STYLES[getElementalBranch()];
+    document.getElementById('hud-stage-badge').textContent = `${stageNames[stage]} • ${branch.label}`;
+
+    const xpPct = Math.min(100, (state.xp / (state.level * 100)) * 100);
+    document.getElementById('hud-xp-bar').style.width = `${xpPct}%`;
+
+    // Barras vitales
+    const setBar = (id, val) => {
+        const v = Math.round(val);
+        document.getElementById(`val-${id}`).textContent = `${v}%`;
+        document.getElementById(`bar-${id}`).style.width = `${v}%`;
+    };
+    setBar('hunger', state.hunger);
+    setBar('energy', state.energy);
+    setBar('happiness', state.happiness);
+    setBar('fire', state.fire);
+
+    // Botón dormir
+    document.getElementById('sleep-icon').textContent = state.isSleeping ? '☀️' : '🌙';
+    document.getElementById('sleep-label').textContent = state.isSleeping ? 'Despertar' : 'Dormir';
+
+    // Modo Día/Noche
+    const modeIcons = { auto: '🕒', day: '☀️', night: '🌙' };
+    const modeLabels = { auto: 'Auto', day: 'Día', night: 'Noche' };
+    document.getElementById('time-mode-icon').textContent = modeIcons[state.timeMode];
+    document.getElementById('time-mode-label').textContent = modeLabels[state.timeMode];
+
+    // Sonido
+    document.getElementById('sound-icon').textContent = state.soundOn ? '🔊' : '🔇';
+
+    // Pestaña Evolución
+    document.getElementById('evo-branch-label').textContent = branch.label;
+    const maxAff = Math.max(30, state.affinities.volcanic, state.affinities.electric, state.affinities.astral);
+    ['volcanic', 'electric', 'astral'].forEach(k => {
+        document.getElementById(`aff-${k}`).textContent = state.affinities[k];
+        document.getElementById(`bar-aff-${k}`).style.width = `${Math.min(100, (state.affinities[k] / maxAff) * 100)}%`;
+    });
+
+    // Reliquias
+    document.getElementById('relics-count').textContent = state.relics.length;
+    const relicsGrid = document.getElementById('relics-grid');
+    if (state.relics.length > 0) {
+        relicsGrid.innerHTML = state.relics.map(rid => {
+            const r = RELICS_CATALOG.find(x => x.id === rid);
+            return r ? `<span title="${r.name}" class="bg-slate-800 px-1.5 py-0.5 rounded border border-amber-400/30">${r.icon}</span>` : '';
+        }).join('');
+    }
+
+    // Logros
+    document.getElementById('ach-count').textContent = state.achievements.length;
+    document.getElementById('ach-list').innerHTML = ACHIEVEMENTS_CATALOG.map(a => {
+        const done = state.achievements.includes(a.id);
+        return `<div class="${done ? 'text-emerald-300 font-semibold' : 'text-slate-500'}">${done ? '✅' : '🔒'} ${a.title}</div>`;
+    }).join('');
+
+    // Pestaña Explorar
+    document.getElementById('expedition-log').textContent = state.lastLog;
+    if (state.expedition) {
+        document.getElementById('expedition-active-box').classList.remove('hidden');
+        document.getElementById('expedition-list').classList.add('hidden');
+        document.getElementById('exp-dest-name').textContent = state.expedition.name;
+    } else {
+        document.getElementById('expedition-active-box').classList.add('hidden');
+        document.getElementById('expedition-list').classList.remove('hidden');
+    }
+
+    renderShop();
+}
+
+// Bucle cada segundo: expediciones y decaimiento natural
+setInterval(() => {
+    if (state.expedition) {
+        const remMs = state.expedition.endTime - Date.now();
+        if (remMs <= 0) {
+            document.getElementById('exp-countdown').textContent = '¡LISTO!';
+            document.getElementById('claim-exp-btn').classList.remove('hidden');
+        } else {
+            const totalSec = Math.ceil(remMs / 1000);
+            const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+            const s = String(totalSec % 60).padStart(2, '0');
+            document.getElementById('exp-countdown').textContent = `${m}:${s}`;
+            document.getElementById('claim-exp-btn').classList.add('hidden');
+        }
+    }
+
+    // Decaimiento/recuperación cada 2 segundos
+    if (Math.floor(Date.now() / 1000) % 2 === 0) {
+        if (state.isSleeping || batteryInfo.charging) {
+            state.energy = Math.min(100, state.energy + (batteryInfo.charging ? 1.6 : 1.2));
+            state.hunger = Math.max(0, state.hunger - 0.15);
+            if (state.isSleeping && state.energy >= 100) {
+                state.isSleeping = false;
+                setSpeech('¡Ya desperté lleno de energía! ☀️🔥');
+            }
+        } else if (!state.expedition) {
+            state.hunger = Math.max(0, state.hunger - 0.25);
+            state.energy = Math.max(0, state.energy - 0.2);
+            state.happiness = Math.max(0, state.happiness - 0.2);
+            state.fire = Math.max(0, state.fire - 0.2);
+        }
+        updateUI();
+        saveState();
+    }
+}, 1000);
+
+// Controles de cabecera y pestañas
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('text-amber-300', 'border-b-2', 'border-amber-400', 'bg-slate-800/60');
+            b.classList.add('text-slate-400');
+        });
+        btn.classList.add('text-amber-300', 'border-b-2', 'border-amber-400', 'bg-slate-800/60');
+        btn.classList.remove('text-slate-400');
+
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${tab}`).classList.remove('hidden');
+    });
+});
+
+document.getElementById('time-mode-btn').addEventListener('click', () => {
+    const order = ['auto', 'day', 'night'];
+    state.timeMode = order[(order.indexOf(state.timeMode) + 1) % order.length];
+    saveState();
+    updateUI();
+});
+
+document.getElementById('sound-btn').addEventListener('click', () => {
+    state.soundOn = !state.soundOn;
+    if (state.soundOn) playSfx('chirp');
+    saveState();
+    updateUI();
+});
+
+document.getElementById('rock-btn').addEventListener('click', triggerRockDragon);
+document.getElementById('shake-btn').addEventListener('click', triggerShakeDragon);
+
+// Modal Renombrar
+document.getElementById('edit-name-btn').addEventListener('click', () => {
+    document.getElementById('name-input').value = state.name;
+    document.getElementById('name-modal').classList.remove('hidden');
+});
+document.getElementById('cancel-name-btn').addEventListener('click', () => {
+    document.getElementById('name-modal').classList.add('hidden');
+});
+document.getElementById('save-name-btn').addEventListener('click', () => {
+    const val = document.getElementById('name-input').value.trim();
+    if (val) {
+        state.name = val;
+        saveState();
+        updateUI();
+        setSpeech(`¡Grrr! ¡Ahora me llamo ${state.name}! 🐉✨`);
+    }
+    document.getElementById('name-modal').classList.add('hidden');
+});
+
+// Inicialización al cargar ventana
+window.onload = function () {
+    loadState();
+    resizeCanvas();
+    initBatterySensor();
+    initMotionListener();
+    updateUI();
+    requestAnimationFrame(loop);
+};
+</script>
+</body>
+</html>
